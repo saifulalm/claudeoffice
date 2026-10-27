@@ -72,6 +72,7 @@ export const ROLE_TO_CHAR: Record<string, string> = {
   'architect-reviewer':    'employee-1',
   'performance-engineer':  'employee-2',
   'database-architect':    'employee-3',
+  'data-engineer':         'data-engineer-1',
   'typescript-pro':        'employee-1',
   'ai-engineer':           'dev-2',
   'prompt-engineer':       'dev-2',

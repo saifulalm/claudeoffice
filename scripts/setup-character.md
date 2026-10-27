@@ -1,5 +1,21 @@
 # Create Your Character
 
+## Fastest path — no image generator needed
+
+`scripts/generate-character.mjs` mints a new office worker from an existing
+sprite sheet: it repaints the shirt and the hair and keeps the walk cycle, the
+shading and the four directions. No API key, no Python, no image library.
+
+```bash
+npm run generate-character -- --from employee-3 --to data-engineer-1 --shirt "#0f766e" --hair "#4a2c1a"
+```
+
+This writes `public/sprites/characters/data-engineer-1-{front-left,front-right,rear-left,rear-right}.png`.
+Then register the role in `src/config.ts` (`ROLE_TO_CHAR`), `src/types.ts`
+(`AGENT_CONFIGS`) and `hooks/agent-tracker.sh` (`ROLE_MAP`, `NAME_MAP`).
+
+The steps below are for when you want a character that looks like *you*.
+
 ## Step 1: Generate Your Pixel Art Character
 
 Use ChatGPT (GPT-4 with image generation) to create your character sprite sheet.

@@ -224,6 +224,44 @@ Here's Mini Claude — I asked Claude to describe itself after showing it the of
 python3 scripts/extract-boss-sprite.py your-character.png MyChar-1
 ```
 
+### Minting a character without an image generator
+
+No API key? `scripts/generate-character.mjs` draws a new office worker from an existing sprite sheet: it repaints the shirt and the hair and keeps the walk cycle, the shading and the four directions.
+
+```bash
+npm run generate-character -- --from employee-3 --to data-engineer-1 --shirt "#0f766e" --hair "#4a2c1a"
+```
+
+That writes `public/sprites/characters/data-engineer-1-{front-left,front-right,rear-left,rear-right}.png`. To give the character a role, add it in three places:
+
+```typescript
+// src/config.ts — which sprite the role wears
+ROLE_TO_CHAR = { 'data-engineer': 'data-engineer-1', ... }
+
+// src/types.ts — the role's colour, emoji and name
+AGENT_CONFIGS = { 'data-engineer': { color: '#0f766e', emoji: '🧬', title: 'Data Eng' }, ... }
+```
+
+…and the role's name in `hooks/agent-tracker.sh` (`ROLE_MAP` and `NAME_MAP`) so a subagent of that type is recognised.
+
+## Rooms
+
+The office is a building: the Main Office, the Data Lab, the Meeting Room, the Kitchen, the Server Room, the Lobby, the Wellness Room, the Rooftop, the Gym and the Parking Garage. The sidebar on the left switches between them; each room shows its own art, its own furniture and only the people in it.
+
+| Room | Who works there |
+|------|-----------------|
+| Main Office | Everyone, by default |
+| Data Lab | The Data Eng |
+| Meeting Room, Kitchen, Server Room, Lobby, Wellness Room, Rooftop, Gym, Parking | Free for a walk — open them from the sidebar |
+
+### Adding a room
+
+1. Draw the art: `npm run generate-rooms` writes every room's background (day and night) into `public/rooms/`. Add your room to the `ROOMS` table in `scripts/generate-rooms.mjs` — its palette, its grid and its furniture — and re-run the script.
+2. Describe the room in `src/rooms.ts`: add its id to `RoomId`, give it a `background`, its `width`/`height`, the `agentSpots` where people sit, the `entryPoint` (its door), the `connections` to the other rooms, and the `waypoints` the characters walk between.
+3. Put it on the map: add it to `ROOM_VIEWS` in `src/App.tsx` (the sidebar) and connect it to the main office in both directions.
+
+To give a role a room of its own, list it in `ROLE_ROOMS` (`src/rooms.ts`) — that is how the data engineer ends up in the Data Lab.
+
 ## Chat
 
 | Command | Description |
@@ -251,6 +289,7 @@ The chat AI routes your messages to specialist agents based on keywords:
 | deploys, Docker, CI | DevOps |
 | performance, caching | PerfEng |
 | databases, SQL | DBA |
+| data pipelines, ETL, warehouse | Data Eng |
 | TypeScript, types | TS Pro |
 | AI, LLMs, prompts | AI Eng |
 | APIs, REST, webhooks | Fullstack |

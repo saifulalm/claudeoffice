@@ -1178,6 +1178,7 @@ const GENERAL_SPRITE_POOL = [
   'fullstack-developer',
   'frontend-developer',
   'security-auditor',
+  'data-engineer',
 ]
 
 function leastUsedGeneralRole() {

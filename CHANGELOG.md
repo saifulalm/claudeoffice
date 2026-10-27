@@ -4,6 +4,12 @@ All notable changes to Claude Office. Numbers refer to pull requests.
 
 ## Unreleased
 
+### More rooms, more people
+- The building has rooms now. A sidebar switches between the Main Office, the new Data Lab, the Meeting Room, the Kitchen, the Server Room, the Lobby, the Wellness Room, the Rooftop, the Gym and the Parking Garage; each shows its own art, its own furniture and only the people in it. The nine rooms that the code had always named but never drawn (their background files were never in the repository) now have art — drawn by `scripts/generate-rooms.mjs`, a dependency-free isometric renderer — plus a night variant of each.
+- The Data Lab is the first room with its own tenant: the new **Data Eng** role works there, at a desk of their own, and the room is bigger than the main office (1000×750 against 800×600). A role gets a room by being listed in `ROLE_ROOMS` (`src/rooms.ts`); everyone else works in the main office, where they always did.
+- A new character, offline: `scripts/generate-character.mjs` mints a new office worker from an existing sprite sheet — it repaints the shirt and the hair, keeping the walk cycle, the shading and the four directions — so a new role can be added without a paid image generator. The Data Eng is the first one drawn that way.
+- A new agent role: `data-engineer` (teal, 🧬, "Data Eng") with its own sprite (`data-engineer-1`, four directions), a seat in the chat routing for data-pipeline questions, and a hint in the tracker's task routing.
+
 - Prod Is Down now sounds the alarm: as an incident starts the room flashes deep red three times over 1.8 s (under the 3-a-second photosensitivity limit), then settles into a darker red tint. A reload halfway through an incident, a mini-incident from a random event, and reduced-motion settings get no flash.
 
 ## 1.1.1 — 2026-10-15

@@ -28,6 +28,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check-assets": "node scripts/check-assets.mjs",
+    "generate-rooms": "node scripts/generate-rooms.mjs",
+    "generate-room-ai": "node scripts/generate-room-ai.mjs",
+    "generate-character": "node scripts/generate-character.mjs",
     "install-hooks": "bash hooks/install-hooks.sh",
     "install-status-line": "bash hooks/install-hooks.sh --status-line-only",
     "uninstall-hooks": "bash hooks/install-hooks.sh --uninstall",
@@ -37,9 +40,11 @@
   "dependencies": {
     "better-sqlite3": "^12.8.0",
     "concurrently": "^8.2.2",
+    "dotenv": "^18.0.9",
     "express": "^4.19.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "replicate": "^1.4.0",
     "ws": "^8.18.0"
   },
   "devDependencies": {
@@ -50,6 +55,7 @@
     "@vitejs/plugin-react": "^4.3.1",
     "electron": "^33.0.0",
     "electron-builder": "^24.13.3",
+    "playwright": "^1.64.1",
     "supertest": "^7.3.1",
     "typescript": "^5.5.3",
     "vite": "^5.4.0",

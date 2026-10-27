@@ -491,7 +491,7 @@ const PlacementHelper: React.FC = () => {
                 })}
                 {/* Agent spots from rooms.ts — clickable characters with rotate arrows */}
                 {!hideCharacters && (() => {
-                  const charNames = ['Me-1', 'dev-1', 'employee-1', 'dev-2', 'employee-2', 'security-audit-1', 'employee-3', 'Frontend-dev-1', 'explore-1', 'dev-1', 'employee-1', 'dev-2', 'employee-2', 'employee-3', 'Frontend-dev-1', 'security-audit-1']
+                  const charNames = ['Me-1', 'dev-1', 'employee-1', 'dev-2', 'employee-2', 'security-audit-1', 'employee-3', 'Frontend-dev-1', 'explore-1', 'data-engineer-1', 'dev-1', 'employee-1', 'dev-2', 'employee-2', 'employee-3', 'Frontend-dev-1', 'security-audit-1']
                   const spotColors: Record<string, string> = { desk: '#3498db', standing: '#2ecc71', water: '#00bcd4', coffee: '#795548', 'meeting-seat': '#9b59b6', lounge: '#e67e22', filing: '#ff9800', printer: '#607d8b', door: '#e74c3c' }
                   return room.agentSpots.map((spot, i) => {
                     const color = spotColors[spot.type] ?? '#888'

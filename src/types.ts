@@ -401,6 +401,7 @@ export const AGENT_CONFIGS: Record<string, { color: string; emoji: string; title
   'performance-engineer':  { color: '#e91e63', emoji: '🚀', title: 'PerfEng' },
   'devops-engineer':       { color: '#607d8b', emoji: '🔧', title: 'DevOps' },
   'database-architect':    { color: '#795548', emoji: '🗄️', title: 'DBA' },
+  'data-engineer':         { color: '#0f766e', emoji: '🧬', title: 'Data Eng' },
   'typescript-pro':        { color: '#3178c6', emoji: '📘', title: 'TS Pro' },
   'ai-engineer':           { color: '#ff6f00', emoji: '🤖', title: 'AI Eng' },
   'prompt-engineer':       { color: '#ab47bc', emoji: '✍️', title: 'Prompts' },

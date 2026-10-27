@@ -373,6 +373,7 @@ export const WALK_SPEED = 0.08
 
 import { AGENT_CONFIGS } from './types'
 import { ROOMS } from './rooms'
+import type { RoomId } from './rooms'
 
 export function createAgent(partial: {
   id: string
@@ -380,11 +381,14 @@ export function createAgent(partial: {
   role: string
   task?: string
   spot: AgentSpot
+  /** The room the agent works in — the main office unless the role has its own */
+  room?: RoomId
   /** Spawn time; the reducer passes its env.now so the same input twice gives the same agent */
   hiredAt?: number
 }): Agent {
   const cfg = AGENT_CONFIGS[partial.role] ?? AGENT_CONFIGS['default']
-  const entry = ROOMS['main-office'].entryPoint
+  const room = partial.room ?? 'main-office'
+  const entry = ROOMS[room].entryPoint
 
   return {
     id: partial.id,
@@ -395,8 +399,8 @@ export function createAgent(partial: {
     position: { x: entry.x, y: entry.y },
     targetPosition: { x: partial.spot.x, y: partial.spot.y },
     deskPosition: { x: partial.spot.x, y: partial.spot.y },
-    room: 'main-office',
-    assignedRoom: 'main-office',
+    room,
+    assignedRoom: room,
     assignedSpotId: partial.spot.id,
     spriteFacing: partial.spot.spriteFacing,
     task: partial.task,

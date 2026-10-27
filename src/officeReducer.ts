@@ -38,7 +38,7 @@
  */
 
 import { Agent, AgentScene, OfficeEvent, Position, SignalEvent, SnapshotAgent, ServerHealth, SessionInfo, SessionMain, MainState, NeedsYou, AGENT_CONFIGS } from './types'
-import { ROOMS, AgentSpot } from './rooms'
+import { ROOMS, AgentSpot, roomForRole, type RoomId } from './rooms'
 import {
   mainId, isMainAgent, isFreeMain, isHardNeedsYou, needsYouLabel, agentStateFor,
   completionStats, summarise, projectFromCwd, countRunningTasks,
@@ -178,7 +178,7 @@ export interface OfficeEnv {
   now: number
   /** true when driven by the real server; false under ?sim / ?video */
   live: boolean
-  computePath: (from: Position, to: Position) => Position[]
+  computePath: (from: Position, to: Position, room?: RoomId) => Position[]
   random: () => number
 }
 
@@ -261,8 +261,21 @@ function occupiedSpotIds(agents: Agent[]): Set<string> {
 /** The filing cabinet for browsing roles when it is free, otherwise the first free desk */
 export function pickSpot(agents: Agent[], role: string): AgentSpot | null {
   const taken = occupiedSpotIds(agents)
-  if (FILING_ROLES.has(role) && FILING_SPOT !== null && !taken.has(FILING_SPOT.id)) return FILING_SPOT
-  return MAIN_ROOM.agentSpots.find(s => s.type === 'desk' && !taken.has(s.id)) ?? null
+  // The filing cabinet is a main-office fixture; other roles take a desk in their own room
+  if (roleForAgentRoom(role) === 'main-office' && FILING_ROLES.has(role) && FILING_SPOT !== null && !taken.has(FILING_SPOT.id)) return FILING_SPOT
+  const room = ROOMS[roleForAgentRoom(role)]
+  return room.agentSpots.find(s => s.type === 'desk' && !taken.has(s.id)) ?? null
+}
+
+/** The room a role works in */
+function roleForAgentRoom(role: string) {
+  return roomForRole(role)
+}
+
+/** A room's own door — where its agents come in and go out */
+function doorTarget(roomId: string): Position {
+  const room = ROOMS[roomId as keyof typeof ROOMS] ?? MAIN_ROOM
+  return { x: room.entryPoint.x, y: room.entryPoint.y }
 }
 
 /**
@@ -456,26 +469,31 @@ function spawnAgent(state: OfficeState, raw: SpawnFields, env: OfficeEnv, announ
   const spot = preferred ?? pickSpot(state.agents, role)
   if (spot) {
     // hiredAt from the env clock, so the same event reduced twice gives the same agent
-    const base = createAgent({ id, name, role, task, spot, hiredAt: env.now })
-    agent = { ...base, ...common, pathQueue: env.computePath(base.position, base.targetPosition) }
+    const base = createAgent({ id, name, role, task, spot, hiredAt: env.now, room: roomForRole(role) })
+    agent = { ...base, ...common, pathQueue: env.computePath(base.position, base.targetPosition, base.room) }
     if (raw.statusText) agent = { ...agent, statusText: raw.statusText }
     if (announce) {
       effects.push({ kind: 'msg', sender: name, role, color: cfg.color, text: task ? (env.live ? `📋 ${task}` : `starting: ${task}`) : spawnMessage() })
     }
   } else {
+    const room = roomForRole(role)
     const slot = freeLobbySlot(state)
-    const pos = lobbyPosition(slot)
-    const base = createAgent({ id, name, role, task, spot: { id: 'lobby', type: 'door', x: pos.x, y: pos.y, spriteFacing: 'front-left' }, hiredAt: env.now })
+    // The lobby is a main-office fixture; an agent whose room is elsewhere
+    // waits at its own door instead
+    const pos = room === 'main-office'
+      ? lobbyPosition(slot)
+      : { x: ROOMS[room].entryPoint.x, y: ROOMS[room].entryPoint.y }
+    const base = createAgent({ id, name, role, task, spot: { id: 'lobby', type: 'door', x: pos.x, y: pos.y, spriteFacing: 'front-left' }, hiredAt: env.now, room })
     agent = {
       ...base,
       ...common,
       assignedSpotId: undefined,
       state: 'waiting',
       statusText: 'waiting for a desk',
-      pathQueue: env.computePath(base.position, pos),
+      pathQueue: env.computePath(base.position, pos, room),
     }
     meta = { ...meta, lobbySlot: slot }
-    lobby = [...state.lobby, id]
+    if (room === 'main-office') lobby = [...state.lobby, id]
     effects.push({ kind: 'msg', sender: name, role, color: cfg.color, text: 'waiting for a desk...' })
   }
 
@@ -517,12 +535,13 @@ function completeAgent(
   }
   if (agent.assignedSpotId === 'spot-filing') effects.push({ kind: 'furniture', id: 'filing-1', state: 'closed' })
 
+  const door = doorTarget(agent.room)
   const leaving: Agent = {
     ...agent,
     state: 'completed',
-    targetPosition: { ...DOOR_TARGET },
+    targetPosition: { ...door },
     statusText: resultMsg,
-    pathQueue: env.computePath(agent.position, DOOR_TARGET),
+    pathQueue: env.computePath(agent.position, door, agent.room),
   }
   const prevMeta = state.meta[id] ?? newMeta(env.now)
   return {
@@ -1475,7 +1494,7 @@ export function stepOffice(state: OfficeState, dt: number, env: OfficeEnv): Step
         changed = true
       } else {
         const isAtDesk = near(agent.targetPosition, agent.deskPosition)
-        const isAtDoor = near(agent.targetPosition, DOOR_TARGET)
+        const isAtDoor = near(agent.targetPosition, doorTarget(agent.room))
 
         if (agent.state === 'new-hire' || agent.state === 'walking-to-desk') {
           if (isAtDesk || agent.state === 'new-hire') {
@@ -1532,10 +1551,13 @@ export function stepOffice(state: OfficeState, dt: number, env: OfficeEnv): Step
     // Random coffee / water break for anyone who has sat at their desk a while.
     // A session's Claude never wanders off mid-turn (it dozes at its desk between turns instead).
     const cur = meta[agent.id]
-    if (updated.state === 'working' && !isMainAgent(updated) && cur.arrivedAtDeskAt !== null && !cur.onBreak && COFFEE_SPOT !== null) {
+    const room = ROOMS[updated.room] ?? MAIN_ROOM
+    const roomCoffee = room.agentSpots.find(s => s.type === 'coffee') ?? null
+    const roomWater = room.agentSpots.filter(s => s.type === 'water')
+    if (updated.state === 'working' && !isMainAgent(updated) && cur.arrivedAtDeskAt !== null && !cur.onBreak && roomCoffee !== null) {
       if (now - cur.arrivedAtDeskAt >= BREAK_MIN_DESK_TIME && env.random() < BREAK_CHANCE_PER_SEC * (dt / 60)) {
-        const useWater = env.random() < 0.35 && WATER_SPOTS.length > 0
-        const breakSpot = useWater ? pickOne(WATER_SPOTS, env.random) : COFFEE_SPOT
+        const useWater = env.random() < 0.35 && roomWater.length > 0
+        const breakSpot = useWater ? pickOne(roomWater, env.random) : roomCoffee
         setMeta(agent.id, { onBreak: false, arrivedAtDeskAt: null })
         const isBoss = updated.id === BOSS_ID
         const breakMsg = useWater ? waterMessage() : (isBoss ? 'grabbing a Red Bull' : coffeeMessage())
@@ -1563,7 +1585,7 @@ export function stepOffice(state: OfficeState, dt: number, env: OfficeEnv): Step
   const kept: Agent[] = []
   const removed: Agent[] = []
   for (const a of next) {
-    const gone = a.state === 'completed' && a.id !== BOSS_ID && a.id !== CLAUDE_ID && near(a.position, DOOR_TARGET, ARRIVAL_THRESHOLD * 2)
+    const gone = a.state === 'completed' && a.id !== BOSS_ID && a.id !== CLAUDE_ID && near(a.position, doorTarget(a.room), ARRIVAL_THRESHOLD * 2)
     if (gone) removed.push(a)
     else kept.push(a)
   }

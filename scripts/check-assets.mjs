@@ -71,17 +71,13 @@ const KNOWN_DYNAMIC = new Set([
   '/sprites/office/cats/*.png',         // theme.ts getAngelaCat, OFFICE_CATS_PATHS (P3)
 ])
 
-/** Art the code names but nobody has drawn: the unbuilt rooms in src/rooms.ts. */
+/**
+ * Art the code names but nobody has drawn yet. Every room in src/rooms.ts has
+ * art now (scripts/generate-rooms.mjs draws them), so the list is empty —
+ * add a path here when the code names art that is not drawn yet, and drop it
+ * once the file lands.
+ */
 const PLANNED = new Set([
-  'rooms/ceo-office.png',
-  'rooms/meeting-room.png',
-  'rooms/kitchen-cafeteria.png',
-  'rooms/server-room.png',
-  'rooms/lobby-reception.png',
-  'rooms/nap-wellness-room.png',
-  'rooms/rooftop-terrace.png',
-  'rooms/gym-fitness-room.png',
-  'rooms/parking-garage.png',
 ])
 
 /** Unreferenced on purpose: templates the README has people upload to draw a character. */

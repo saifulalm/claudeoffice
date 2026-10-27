@@ -18,6 +18,7 @@ import { useAgentSocket } from './hooks/useAgentSocket'
 import { dispatchMeters } from './meters'
 import * as sfx from './sounds'
 import { findWaypointPath } from './agentManager'
+import { ROOMS, type RoomId } from './rooms'
 import {
   reduceOffice, stepOffice, initialOfficeState,
   moveAgentsForEvent, returnAgentsFromEvent, pickSingleEventAgent, walkDurationMs, errandWaitMs, checkErrand,
@@ -73,22 +74,42 @@ function makeMsgId() { return -(nextMsgId++) }
 const MAIN_WAYPOINTS = MAIN_ROOM.waypoints ?? []
 
 /**
- * Compute a pathQueue from one position to another using the main-office
- * waypoint graph.  Returns an array of intermediate {x,y} steps — the agent
- * should walk through each in order, then continue straight to targetPosition.
+ * Compute a pathQueue from one position to another using the waypoint graph
+ * of the room the agent is in.  Returns an array of intermediate {x,y} steps —
+ * the agent should walk through each in order, then continue straight to
+ * targetPosition.
  */
 function computePath(
   from: { x: number; y: number },
   to: { x: number; y: number },
+  room: RoomId = 'main-office',
 ): { x: number; y: number }[] {
-  if (MAIN_WAYPOINTS.length === 0) {
-    console.warn('[pathfinding] No waypoints loaded!')
+  const waypoints = room === 'main-office' ? MAIN_WAYPOINTS : (ROOMS[room].waypoints ?? [])
+  if (waypoints.length === 0) {
+    // A room without a mapped route: walk straight there
     return []
   }
-  const path = findWaypointPath(from.x, from.y, to.x, to.y, MAIN_WAYPOINTS)
-  console.log(`[pathfinding] from (${from.x.toFixed(1)},${from.y.toFixed(1)}) to (${to.x.toFixed(1)},${to.y.toFixed(1)}) → ${path.length} waypoints`, path)
+  const path = findWaypointPath(from.x, from.y, to.x, to.y, waypoints)
+  console.log(`[pathfinding] (${room}) from (${from.x.toFixed(1)},${from.y.toFixed(1)}) to (${to.x.toFixed(1)},${to.y.toFixed(1)}) → ${path.length} waypoints`, path)
   return path
 }
+
+// The rooms of the building, in the order the sidebar shows them.
+// `scale` is how big the room is on screen relative to the main office: the
+// art, the furniture and the characters are all scaled together, so a bigger
+// room is a bigger room, not a stretched one.
+const ROOM_VIEWS: { id: RoomId; name: string; icon: string; scale: number }[] = [
+  { id: 'main-office', name: 'Main Office', icon: '🏢', scale: 1 },
+  { id: 'data-lab', name: 'Data Lab', icon: '🧪', scale: 1.12 },
+  { id: 'meeting-room', name: 'Meeting', icon: '🪑', scale: 1 },
+  { id: 'kitchen', name: 'Kitchen', icon: '☕', scale: 1 },
+  { id: 'server-room', name: 'Server', icon: '🗄️', scale: 1 },
+  { id: 'lobby', name: 'Lobby', icon: '🚪', scale: 1 },
+  { id: 'nap-room', name: 'Wellness', icon: '😴', scale: 1 },
+  { id: 'rooftop', name: 'Rooftop', icon: '🌇', scale: 1.05 },
+  { id: 'gym', name: 'Gym', icon: '🏋️', scale: 1 },
+  { id: 'parking', name: 'Parking', icon: '🅿️', scale: 1.05 },
+]
 
 // The boss — always in the office, permanent desk (spot-1)
 const BOSS_SPOT = MAIN_ROOM.agentSpots.find(s => s.id === 'spot-1') ?? MAIN_ROOM.agentSpots.find(s => s.type === 'desk') ?? null
@@ -191,8 +212,18 @@ const SIM_SCENARIOS = [
       '✅ review complete — approved with 3 suggestions',
     ],
   },
+  {
+    role: 'data-engineer',
+    task: 'Backfilling the events table and tuning the nightly ETL',
+    slackMessages: [
+      '🧬 checking the nightly ETL — the last run took 4 minutes',
+      '📊 warehouse is fresh, dashboards are catching up',
+      '🧪 dbt model test failed on a null customer_id — fixing the cast',
+      '🪣 partitioning events by day, the scan is 8x faster now',
+      '✅ backfill done, the lakehouse is up to date',
+    ],
+  },
 ]
-
 // Extra random slack chatter between agents
 const SIM_CHATTER = [
   { sender: 'Debugger', role: 'debugger', msg: 'found a null pointer in the auth handler, patching now' },
@@ -209,6 +240,7 @@ const SIM_CHATTER = [
   { sender: 'Architect', role: 'architect-reviewer', msg: 'the new module boundary looks solid, good separation' },
   { sender: 'AI Eng', role: 'ai-engineer', msg: 'embeddings are indexed, RAG pipeline is live' },
   { sender: 'TS Pro', role: 'typescript-pro', msg: 'fixed the generic inference, no more any casts' },
+  { sender: 'Data Eng', role: 'data-engineer', msg: 'the nightly ETL finished in 4 minutes, warehouse is fresh' },
   { sender: 'Antony', role: 'boss', msg: 'anyone want a Red Bull?' },
   { sender: 'Antony', role: 'boss', msg: 'ship it, we\'ll fix it in prod' },
   { sender: 'Antony', role: 'boss', msg: 'how are we looking on the dashboard?' },
@@ -292,6 +324,17 @@ const App: React.FC = () => {
   const [muted, setMuted] = useState(false)
   const [dayPhase, setDayPhase] = useState<DayPhase>(getCurrentPhase())
   const [dayNightMode, setDayNightMode] = useState<'auto' | 'day' | 'night'>('auto')
+
+  // Which room the office is showing. The main office is where everyone
+  // works; a role with a room of its own (the data engineer) is seen there.
+  const [viewRoom, setViewRoom] = useState<RoomId>('main-office')
+  const room = ROOMS[viewRoom]
+  // How big this room is on screen. The art, the furniture and the characters
+  // are scaled together, so a bigger room shows more of the office, not a
+  // stretched one — and every % position still lands where it was drawn.
+  const roomScale = ROOM_VIEWS.find(r => r.id === viewRoom)?.scale ?? 1
+  // Only the agents in the room on screen are drawn — the rest are elsewhere
+  const roomAgents = useMemo(() => agents.filter(a => a.room === viewRoom), [agents, viewRoom])
 
   // Compressed day cycle: 10 min = 24 hours
   // nightOpacity: 0 = full day, 1 = full night
@@ -1398,7 +1441,7 @@ const App: React.FC = () => {
   }, [])
 
   // Why: a new items array every frame would re-render all 24 furniture sprites
-  const furnitureItems = useMemo(() => MAIN_ROOM.furniture.map(item => {
+  const furnitureItems = useMemo(() => ROOMS[viewRoom].furniture.map(item => {
     const stateOverride = furnitureStates[item.id]
     if (!stateOverride) return item
     // Swap sprite based on state
@@ -1412,7 +1455,7 @@ const App: React.FC = () => {
       return { ...item, sprite: 'printer-broken' }
     }
     return item
-  }), [furnitureStates])
+  }), [furnitureStates, viewRoom])
 
   // ---------------------------------------------------------------------------
   // Render — helper mode renders PlacementHelper in place of the full app
@@ -1448,26 +1491,53 @@ const App: React.FC = () => {
 
       <div className="app-body">
       <div className="office-view">
+        <div className="room-navigator" style={{ display: 'flex', width: '100%', height: '100%' }}>
+        {/* Room switcher — the rooms of the building, and who works in each */}
+        <div className="room-sidebar">
+          {ROOM_VIEWS.map(r => {
+            const here = r.id === viewRoom
+            const heads = agents.filter(a => a.room === r.id).length
+            return (
+              <button
+                key={r.id}
+                className={`room-sidebar-btn${here ? ' active' : ''}`}
+                onClick={() => setViewRoom(r.id)}
+                title={r.name}
+              >
+                <span className="sidebar-icon">{r.icon}</span>
+                <span className="sidebar-label">{r.name}</span>
+                {heads > 0 && <span className="sidebar-count">{heads}</span>}
+              </button>
+            )
+          })}
+        </div>
+        <div className="room-viewport">
         <div
           className={`room-container${flickering ? ' flickering' : ''}${variant === 'incident' ? ' incident' : ''}`}
           style={{
+            // Every room's art has the main office's aspect (the art is the
+            // main office's room, recoloured), so the sprite furniture and the
+            // characters always land where they were drawn
             aspectRatio: '4800/3584',
-            width: '100%',
-            maxHeight: '100%',
+            width: `${100 / roomScale}%`,
+            maxHeight: `${100 / roomScale}%`,
+            transform: `scale(${roomScale})`,
+            transformOrigin: 'center center',
             position: 'relative',
           }}
         >
           {/* Room backgrounds — both rendered, night crossfades via opacity. Theme swaps source art. */}
+          <div className="room-label">{room.name}</div>
           <div
-            key={`day-${theme}`}
+            key={`day-${theme}-${viewRoom}`}
             className="room-background"
-            style={{ backgroundImage: `url(${getRoomImage('day')})` }}
+            style={{ backgroundImage: `url(${viewRoom === 'main-office' ? getRoomImage('day') : room.background.day})` }}
           />
           <div
-            key={`night-${theme}`}
+            key={`night-${theme}-${viewRoom}`}
             className="room-background room-background-night"
             style={{
-              backgroundImage: `url(${getRoomImage('night')})`,
+              backgroundImage: `url(${viewRoom === 'main-office' ? getRoomImage('night') : room.background.night})`,
               opacity: forcedNight ? 1 : dayNightMode === 'auto' ? nightOpacity : dayNightMode === 'night' ? 1 : 0,
             }}
           />
@@ -1476,12 +1546,14 @@ const App: React.FC = () => {
           <FurnitureRenderer onItemClick={handleFurnitureClick} items={furnitureItems} />
 
           {/* The session's real task list on the kanban whiteboard (nothing drawn while no session has tasks) */}
-          <TaskBoard sessions={sessions} night={forcedNight ? 1 : dayNightMode === 'auto' ? nightOpacity : dayNightMode === 'night' ? 1 : 0} onActivate={() => handleFurnitureClick('kanban-board')} />
+          {viewRoom === 'main-office' && (
+            <TaskBoard sessions={sessions} night={forcedNight ? 1 : dayNightMode === 'auto' ? nightOpacity : dayNightMode === 'night' ? 1 : 0} onActivate={() => handleFurnitureClick('kanban-board')} />
+          )}
 
-          {/* Agents */}
-          {agents.map(agent => {
+          {/* Agents — only the ones in the room on screen */}
+          {roomAgents.map(agent => {
             // Use spot zIndex override when agent is at their desk
-            const spot = MAIN_ROOM.agentSpots.find(s => s.id === agent.assignedSpotId)
+            const spot = room.agentSpots.find(s => s.id === agent.assignedSpotId)
             const atDesk = Math.abs(agent.position.x - agent.deskPosition.x) < 1 &&
                            Math.abs(agent.position.y - agent.deskPosition.y) < 1
             const zOverride = atDesk && spot?.zIndex ? spot.zIndex : undefined
@@ -1510,7 +1582,7 @@ const App: React.FC = () => {
           {(() => {
             const angela = getAngelaCat()
             if (!angela) return null
-            const host = agents.find(a => a.role === angela.role)
+            const host = roomAgents.find(a => a.role === angela.role)
             if (!host) return null
             return (
               <img
@@ -1564,6 +1636,8 @@ const App: React.FC = () => {
 
           {/* Day/night overlay */}
           <div className={`day-overlay ${effectivePhase}`} />
+        </div>
+        </div>
         </div>
       </div>
 

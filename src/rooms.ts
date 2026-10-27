@@ -14,6 +14,7 @@ export type RoomId =
   | 'rooftop'
   | 'gym'
   | 'parking'
+  | 'data-lab'
 
 export interface Waypoint {
   id: string
@@ -122,6 +123,14 @@ export const ROOMS: Record<RoomId, Room> = {
     ],
     connections: [
       { toRoom: 'manager-office', position: { x: 67.5, y: 48.9 }, label: "Manager's Office", exitFacing: 'rear-right', entryFacing: 'front-right' },
+      { toRoom: 'data-lab', position: { x: 44, y: 62 }, label: 'Data Lab', exitFacing: 'front-left', entryFacing: 'front-right' },
+      { toRoom: 'ceo-office', position: { x: 50, y: 65 }, label: 'CEO Office' },
+      { toRoom: 'meeting-room', position: { x: 50, y: 65 }, label: 'Meeting Room' },
+      { toRoom: 'kitchen', position: { x: 50, y: 65 }, label: 'Kitchen' },
+      { toRoom: 'server-room', position: { x: 50, y: 65 }, label: 'Server Room' },
+      { toRoom: 'lobby', position: { x: 50, y: 65 }, label: 'Lobby' },
+      { toRoom: 'nap-room', position: { x: 50, y: 65 }, label: 'Wellness Room' },
+      { toRoom: 'gym', position: { x: 50, y: 65 }, label: 'Gym' },
     ],
     agentSpots: [
       // Desk spots
@@ -236,6 +245,57 @@ export const ROOMS: Record<RoomId, Room> = {
       { id: 'W-new-22',    x: 76.3, y: 70.5, connections: ['W-spot-8', 'W-new-24'] },
       { id: 'W-new-23',    x: 66.8, y: 75.6, connections: ['W-printer'] },
       { id: 'W-new-24',    x: 81.3, y: 62.5, connections: ['W-new-22'] },
+      // The way to the data lab, off the front-left aisle
+      { id: 'W-lab',      x: 44,   y: 62,   connections: ['W-spot-9'] },
+    ],
+  },
+
+  'data-lab': {
+    id: 'data-lab',
+    name: 'Data Lab',
+    description: 'Pipelines, warehouses and long-running queries. Where the data engineer lives.',
+    background: {
+      day: '/rooms/data-lab.png',
+      night: '/rooms/data-lab-night.png',
+    },
+    width: 1000,
+    height: 750,
+    furniture: [
+      // The board on the back wall and the rack cluster on the left wall are
+      // drawn into the art — these are just the clickable spots on top of it.
+      { id: 'lab-whiteboard', type: 'hotspot', sprite: 'hotspot', x: 46, y: 15, interactive: true, label: 'Pipeline Board' },
+      { id: 'lab-warehouse', type: 'hotspot', sprite: 'hotspot', x: 16, y: 50, interactive: true, label: 'Server Racks' },
+    ],
+    connections: [
+      { toRoom: 'main-office', position: { x: 50, y: 92 }, label: 'Main Office', exitFacing: 'front-left', entryFacing: 'front-right' },
+    ],
+    // The benches are drawn into the art (public/rooms/data-lab.png); a spot
+    // sits just in front of the bench it belongs to, so the worker reads as
+    // standing at the bench rather than on top of it.
+    agentSpots: [
+      { id: 'lab-desk-1', type: 'desk', x: 30, y: 44, facing: 'down', spriteFacing: 'rear-left' },
+      { id: 'lab-desk-2', type: 'desk', x: 58, y: 34.5, facing: 'down', spriteFacing: 'rear-right' },
+      { id: 'lab-desk-3', type: 'desk', x: 70, y: 52.5, facing: 'down', spriteFacing: 'rear-right' },
+      { id: 'lab-desk-4', type: 'desk', x: 44, y: 60.5, facing: 'down', spriteFacing: 'rear-left' },
+      { id: 'lab-stand-1', type: 'standing', x: 51, y: 44, facing: 'down' },
+      { id: 'lab-door', type: 'door', x: 50, y: 92, facing: 'down', spriteFacing: 'front-right' },
+    ],
+    walkableArea: [
+      { x: 50, y: 26 },
+      { x: 80, y: 33 },
+      { x: 80, y: 88 },
+      { x: 50, y: 90 },
+      { x: 20, y: 88 },
+      { x: 20, y: 33 },
+    ],
+    entryPoint: { x: 50, y: 92 },
+    waypoints: [
+      { id: 'W-lab-door',   x: 50,   y: 92,   connections: ['W-lab-desk-3', 'W-lab-desk-4'] },
+      { id: 'W-lab-desk-3', x: 70,   y: 52.5, connections: ['W-lab-door', 'W-lab-stand'] },
+      { id: 'W-lab-desk-4', x: 44,   y: 60.5, connections: ['W-lab-door', 'W-lab-stand'] },
+      { id: 'W-lab-desk-1', x: 30,   y: 44,   connections: ['W-lab-stand'] },
+      { id: 'W-lab-desk-2', x: 58,   y: 34.5, connections: ['W-lab-stand'] },
+      { id: 'W-lab-stand',  x: 51,   y: 44,   connections: ['W-lab-desk-1', 'W-lab-desk-2', 'W-lab-desk-3', 'W-lab-desk-4'] },
     ],
   },
 
@@ -245,7 +305,7 @@ export const ROOMS: Record<RoomId, Room> = {
     description: 'Where the manager briefs agents and reviews work. Connected to main Claude terminal.',
     background: {
       day: '/rooms/ceo-office.png',
-      night: '/rooms/ceo-office.png',
+      night: '/rooms/ceo-office-night.png',
     },
     width: 600,
     height: 450,
@@ -254,11 +314,12 @@ export const ROOMS: Record<RoomId, Room> = {
       { toRoom: 'main-office', position: { x: 50, y: 95 }, label: 'Main Office' },
     ],
     agentSpots: [
-      { id: 'mgr-spot', type: 'desk', x: 50, y: 40, facing: 'down' },
-      { id: 'visitor-1', type: 'standing', x: 35, y: 65, facing: 'up' },
-      { id: 'visitor-2', type: 'standing', x: 65, y: 65, facing: 'up' },
+      { id: 'manager-office-door', type: 'door', x: 50, y: 65, facing: 'down', spriteFacing: 'front-right' },
+      { id: 'mgr-spot', type: 'desk', x: 47.3, y: 41.9, facing: 'down' },
+      { id: 'visitor-1', type: 'standing', x: 31.3, y: 41.9, facing: 'up' },
+      { id: 'visitor-2', type: 'standing', x: 62.6, y: 45.4, facing: 'up' },
     ],
-    entryPoint: { x: 50, y: 90 },
+    entryPoint: { x: 50, y: 65 },
   },
 
   'ceo-office': {
@@ -267,7 +328,7 @@ export const ROOMS: Record<RoomId, Room> = {
     description: 'Corner office with city views. Bloomberg terminal and whiskey shelf.',
     background: {
       day: '/rooms/ceo-office.png',
-      night: '/rooms/ceo-office.png',
+      night: '/rooms/ceo-office-night.png',
     },
     width: 600,
     height: 450,
@@ -277,9 +338,11 @@ export const ROOMS: Record<RoomId, Room> = {
       { toRoom: 'main-office', position: { x: 50, y: 95 }, label: 'Main Office' },
     ],
     agentSpots: [
-      { id: 'ceo-spot', type: 'desk', x: 50, y: 45, facing: 'down' },
+      { id: 'ceo-office-door', type: 'door', x: 50, y: 65, facing: 'down', spriteFacing: 'front-right' },
+      { id: 'ceo-spot', type: 'desk', x: 47.3, y: 41.9, facing: 'down' },
+      { id: 'ceo-stand-1', type: 'standing', x: 31.3, y: 41.9, facing: 'up' },
     ],
-    entryPoint: { x: 50, y: 90 },
+    entryPoint: { x: 50, y: 65 },
   },
 
   'meeting-room': {
@@ -288,7 +351,7 @@ export const ROOMS: Record<RoomId, Room> = {
     description: 'Glass-walled room for standups, planning, and heated architecture debates.',
     background: {
       day: '/rooms/meeting-room.png',
-      night: '/rooms/meeting-room.png',
+      night: '/rooms/meeting-room-night.png',
     },
     width: 600,
     height: 450,
@@ -298,13 +361,14 @@ export const ROOMS: Record<RoomId, Room> = {
       { toRoom: 'main-office', position: { x: 95, y: 50 }, label: 'Main Office' },
     ],
     agentSpots: [
-      { id: 'seat-1', type: 'meeting-seat', x: 30, y: 40, facing: 'right' },
-      { id: 'seat-2', type: 'meeting-seat', x: 30, y: 55, facing: 'right' },
-      { id: 'seat-3', type: 'meeting-seat', x: 70, y: 40, facing: 'left' },
-      { id: 'seat-4', type: 'meeting-seat', x: 70, y: 55, facing: 'left' },
-      { id: 'presenter', type: 'standing', x: 50, y: 25, facing: 'down' },
+      { id: 'meeting-room-door', type: 'door', x: 50, y: 65, facing: 'down', spriteFacing: 'front-right' },
+      { id: 'seat-1', type: 'meeting-seat', x: 46.7, y: 28.5, facing: 'right' },
+      { id: 'seat-2', type: 'meeting-seat', x: 42.1, y: 31.7, facing: 'right' },
+      { id: 'seat-3', type: 'meeting-seat', x: 67.3, y: 42.3, facing: 'left' },
+      { id: 'seat-4', type: 'meeting-seat', x: 62.6, y: 45.4, facing: 'left' },
+      { id: 'presenter', type: 'standing', x: 64, y: 30.7, facing: 'down' },
     ],
-    entryPoint: { x: 90, y: 50 },
+    entryPoint: { x: 50, y: 65 },
   },
 
   'kitchen': {
@@ -313,7 +377,7 @@ export const ROOMS: Record<RoomId, Room> = {
     description: 'Espresso machine, kombucha on tap, and a fridge full of La Croix.',
     background: {
       day: '/rooms/kitchen-cafeteria.png',
-      night: '/rooms/kitchen-cafeteria.png',
+      night: '/rooms/kitchen-cafeteria-night.png',
     },
     width: 600,
     height: 450,
@@ -324,12 +388,13 @@ export const ROOMS: Record<RoomId, Room> = {
       { toRoom: 'rooftop', position: { x: 50, y: 5 }, label: 'Rooftop' },
     ],
     agentSpots: [
-      { id: 'coffee-spot', type: 'standing', x: 30, y: 35, facing: 'up' },
-      { id: 'lunch-1', type: 'meeting-seat', x: 35, y: 65, facing: 'right' },
-      { id: 'lunch-2', type: 'meeting-seat', x: 65, y: 65, facing: 'left' },
-      { id: 'snack-spot', type: 'standing', x: 15, y: 35, facing: 'up' },
+      { id: 'kitchen-door', type: 'door', x: 50, y: 65, facing: 'down', spriteFacing: 'front-right' },
+      { id: 'coffee-spot', type: 'standing', x: 57, y: 22.9, facing: 'up' },
+      { id: 'lunch-1', type: 'meeting-seat', x: 50, y: 33.8, facing: 'right' },
+      { id: 'lunch-2', type: 'meeting-seat', x: 59.3, y: 40.1, facing: 'left' },
+      { id: 'snack-spot', type: 'standing', x: 71, y: 32.3, facing: 'up' },
     ],
-    entryPoint: { x: 10, y: 50 },
+    entryPoint: { x: 50, y: 65 },
   },
 
   'server-room': {
@@ -338,7 +403,7 @@ export const ROOMS: Record<RoomId, Room> = {
     description: 'Cold. Loud. Blinking lights. Where deployments happen.',
     background: {
       day: '/rooms/server-room.png',
-      night: '/rooms/server-room.png',
+      night: '/rooms/server-room-night.png',
     },
     width: 500,
     height: 400,
@@ -348,10 +413,11 @@ export const ROOMS: Record<RoomId, Room> = {
       { toRoom: 'main-office', position: { x: 50, y: 95 }, label: 'Main Office' },
     ],
     agentSpots: [
-      { id: 'server-spot-1', type: 'standing', x: 35, y: 60, facing: 'up' },
-      { id: 'server-spot-2', type: 'standing', x: 65, y: 60, facing: 'up' },
+      { id: 'server-room-door', type: 'door', x: 50, y: 65, facing: 'down', spriteFacing: 'front-right' },
+      { id: 'server-spot-1', type: 'standing', x: 36.7, y: 31.2, facing: 'up' },
+      { id: 'server-spot-2', type: 'standing', x: 47.3, y: 38.3, facing: 'up' },
     ],
-    entryPoint: { x: 50, y: 90 },
+    entryPoint: { x: 50, y: 65 },
     ambience: 'server-hum',
   },
 
@@ -361,7 +427,7 @@ export const ROOMS: Record<RoomId, Room> = {
     description: 'Where new hires arrive. Swag wall. Pile of Amazon packages.',
     background: {
       day: '/rooms/lobby-reception.png',
-      night: '/rooms/lobby-reception.png',
+      night: '/rooms/lobby-reception-night.png',
     },
     width: 600,
     height: 450,
@@ -372,11 +438,12 @@ export const ROOMS: Record<RoomId, Room> = {
       { toRoom: 'parking', position: { x: 50, y: 95 }, label: 'Parking' },
     ],
     agentSpots: [
-      { id: 'reception-spot', type: 'desk', x: 50, y: 40, facing: 'down' },
-      { id: 'waiting-1', type: 'lounge', x: 25, y: 70, facing: 'right' },
-      { id: 'waiting-2', type: 'lounge', x: 35, y: 70, facing: 'right' },
+      { id: 'lobby-door', type: 'door', x: 50, y: 65, facing: 'down', spriteFacing: 'front-right' },
+      { id: 'reception-spot', type: 'desk', x: 64, y: 30.7, facing: 'down' },
+      { id: 'waiting-1', type: 'lounge', x: 40.7, y: 30.7, facing: 'right' },
+      { id: 'waiting-2', type: 'lounge', x: 45.3, y: 33.8, facing: 'right' },
     ],
-    entryPoint: { x: 50, y: 90 },
+    entryPoint: { x: 50, y: 65 },
   },
 
   'nap-room': {
@@ -385,7 +452,7 @@ export const ROOMS: Record<RoomId, Room> = {
     description: 'Sleep pods, meditation cushions, and a Himalayan salt lamp.',
     background: {
       day: '/rooms/nap-wellness-room.png',
-      night: '/rooms/nap-wellness-room.png',
+      night: '/rooms/nap-wellness-room-night.png',
     },
     width: 500,
     height: 400,
@@ -395,11 +462,12 @@ export const ROOMS: Record<RoomId, Room> = {
       { toRoom: 'main-office', position: { x: 50, y: 95 }, label: 'Main Office' },
     ],
     agentSpots: [
-      { id: 'nap-1', type: 'lounge', x: 25, y: 40, facing: 'down' },
-      { id: 'nap-2', type: 'lounge', x: 50, y: 40, facing: 'down' },
-      { id: 'nap-3', type: 'lounge', x: 75, y: 40, facing: 'down' },
+      { id: 'nap-room-door', type: 'door', x: 50, y: 65, facing: 'down', spriteFacing: 'front-right' },
+      { id: 'nap-1', type: 'lounge', x: 52.3, y: 26, facing: 'down' },
+      { id: 'nap-2', type: 'lounge', x: 71, y: 38.5, facing: 'down' },
+      { id: 'nap-3', type: 'lounge', x: 43, y: 38.5, facing: 'down' },
     ],
-    entryPoint: { x: 50, y: 90 },
+    entryPoint: { x: 50, y: 65 },
   },
 
   'rooftop': {
@@ -408,7 +476,7 @@ export const ROOMS: Record<RoomId, Room> = {
     description: 'Friday drinks, BBQ, and pretending to have work-life balance.',
     background: {
       day: '/rooms/rooftop-terrace.png',
-      night: '/rooms/rooftop-terrace.png',
+      night: '/rooms/rooftop-terrace-night.png',
     },
     width: 700,
     height: 500,
@@ -418,11 +486,12 @@ export const ROOMS: Record<RoomId, Room> = {
       { toRoom: 'kitchen', position: { x: 50, y: 95 }, label: 'Kitchen' },
     ],
     agentSpots: [
-      { id: 'roof-1', type: 'lounge', x: 25, y: 50, facing: 'down' },
-      { id: 'roof-2', type: 'lounge', x: 65, y: 50, facing: 'down' },
-      { id: 'roof-3', type: 'lounge', x: 40, y: 75, facing: 'right' },
+      { id: 'rooftop-door', type: 'door', x: 50, y: 65, facing: 'down', spriteFacing: 'front-right' },
+      { id: 'roof-1', type: 'lounge', x: 56.2, y: 27.6, facing: 'down' },
+      { id: 'roof-2', type: 'lounge', x: 64.5, y: 33.2, facing: 'down' },
+      { id: 'roof-3', type: 'lounge', x: 50, y: 40.1, facing: 'right' },
     ],
-    entryPoint: { x: 50, y: 90 },
+    entryPoint: { x: 50, y: 65 },
   },
 
   'gym': {
@@ -431,7 +500,7 @@ export const ROOMS: Record<RoomId, Room> = {
     description: 'A Peloton, some dumbbells, and a mirror for flexing your PRs.',
     background: {
       day: '/rooms/gym-fitness-room.png',
-      night: '/rooms/gym-fitness-room.png',
+      night: '/rooms/gym-fitness-room-night.png',
     },
     width: 500,
     height: 400,
@@ -441,10 +510,11 @@ export const ROOMS: Record<RoomId, Room> = {
       { toRoom: 'main-office', position: { x: 50, y: 95 }, label: 'Main Office' },
     ],
     agentSpots: [
-      { id: 'gym-1', type: 'standing', x: 25, y: 45, facing: 'down' },
-      { id: 'gym-2', type: 'standing', x: 75, y: 45, facing: 'down' },
+      { id: 'gym-door', type: 'door', x: 50, y: 65, facing: 'down', spriteFacing: 'front-right' },
+      { id: 'gym-1', type: 'standing', x: 52.3, y: 19.8, facing: 'down' },
+      { id: 'gym-2', type: 'standing', x: 78, y: 37, facing: 'down' },
     ],
-    entryPoint: { x: 50, y: 90 },
+    entryPoint: { x: 50, y: 65 },
   },
 
   'parking': {
@@ -453,7 +523,7 @@ export const ROOMS: Record<RoomId, Room> = {
     description: 'Teslas, e-scooters, and reserved spots nobody respects.',
     background: {
       day: '/rooms/parking-garage.png',
-      night: '/rooms/parking-garage.png',
+      night: '/rooms/parking-garage-night.png',
     },
     width: 700,
     height: 500,
@@ -462,9 +532,26 @@ export const ROOMS: Record<RoomId, Room> = {
     connections: [
       { toRoom: 'lobby', position: { x: 50, y: 5 }, label: 'Lobby' },
     ],
-    agentSpots: [],
-    entryPoint: { x: 50, y: 10 },
+    agentSpots: [
+      { id: 'parking-door', type: 'door', x: 50, y: 65, facing: 'down', spriteFacing: 'front-right' },
+      { id: 'park-1', type: 'standing', x: 41.7, y: 29, facing: 'up' },
+      { id: 'park-2', type: 'standing', x: 56.2, y: 38.7, facing: 'up' },
+    ],
+    entryPoint: { x: 50, y: 65 },
   },
+}
+
+// ===== ROLE → ROOM =====
+// The room a role works in. Every role works in the main office unless it is
+// listed here — the data engineer has a lab of their own.
+
+export const ROLE_ROOMS: Partial<Record<string, RoomId>> = {
+  'data-engineer': 'data-lab',
+}
+
+/** The room a role works in — the main office unless ROLE_ROOMS says otherwise */
+export function roomForRole(role: string): RoomId {
+  return ROLE_ROOMS[role] ?? 'main-office'
 }
 
 // ===== ROOM NAVIGATION =====
